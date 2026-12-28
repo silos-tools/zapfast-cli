@@ -17,6 +17,10 @@ sha2 = "0.10"
 windows-native-keyring-store = { version = "1.1", default-features = false }
 zeroize = "1"
 
+[features]
+# Builds OpenSSL into the exe, for releases. Needs a native Windows Perl.
+vendored = ["rusqlite/bundled-sqlcipher-vendored-openssl"]
+
 [profile.release]
 lto = true
 strip = true
