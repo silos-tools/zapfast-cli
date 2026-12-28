@@ -8,7 +8,8 @@ New-Item -ItemType Directory $staging | Out-Null
 try {
     gh release download --repo $repository --dir $staging --pattern zapfast-cli.exe --pattern SHA256SUMS
     if ($LASTEXITCODE -ne 0) { throw 'gh could not download the release' }
-    $expected = ((Get-Content "$staging\SHA256SUMS") -match 'zapfast-cli\.exe$')[0] -split '\s+' | Select-Object -First 1
+    $line = @(Get-Content "$staging\SHA256SUMS") -match 'zapfast-cli\.exe$'
+    $expected = ($line[0] -split '\s+')[0]
     $actual = (Get-FileHash "$staging\zapfast-cli.exe" -Algorithm SHA256).Hash
     if ($actual -ne $expected) { throw 'The download does not match its checksum; nothing was installed' }
 
