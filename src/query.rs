@@ -114,6 +114,26 @@ impl std::fmt::Display for ChatError {
 
 impl std::error::Error for ChatError {}
 
+/// The phone number of the person a chat is with, if it is with one person and
+/// the number is known.
+pub fn phone_of(connection: &Connection, chat: &str) -> Result<Option<String>> {
+    let number = |jid: &str| {
+        let (user, server) = jid.split_once('@').unwrap_or((jid, "s.whatsapp.net"));
+        (server == "s.whatsapp.net" && !user.is_empty() && user.bytes().all(|b| b.is_ascii_digit()))
+            .then(|| user.to_owned())
+    };
+    if chat.ends_with("@s.whatsapp.net") {
+        return Ok(number(chat));
+    }
+    if !chat.ends_with("@lid") {
+        return Ok(None);
+    }
+    let pn: Option<String> = connection
+        .query_row("SELECT pn FROM lids WHERE lid = ?1", [chat], |row| row.get(0))
+        .optional()?;
+    Ok(pn.as_deref().and_then(number))
+}
+
 /// The id of the chat named by an id, a phone number or part of a name. An
 /// exact name wins over longer names that contain it.
 pub fn resolve(connection: &Connection, wanted: &str) -> Result<String> {
@@ -440,6 +460,16 @@ mod tests {
             )
             .unwrap();
         connection
+    }
+
+    #[test]
+    fn only_a_person_with_a_known_number_has_one() {
+        let connection = archive();
+        let phone = |chat| phone_of(&connection, chat).unwrap();
+        assert_eq!(phone("15550000001@s.whatsapp.net"), Some("15550000001".into()));
+        assert_eq!(phone("99@lid"), Some("15550000002".into()));
+        assert_eq!(phone("98@lid"), None);
+        assert_eq!(phone("1@g.us"), None);
     }
 
     #[test]
