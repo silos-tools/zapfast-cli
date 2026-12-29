@@ -101,9 +101,14 @@ fn swap(exe: &Path, new: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Runs gh from the install folder, so that a tool which picks the GitHub
+/// account by folder gives the same one wherever `update` is called from.
 fn gh(arguments: &[&str]) -> Result<String> {
+    let exe = std::env::current_exe()?;
+    let home = exe.parent().context("The exe has no folder")?;
     let output = Command::new("gh")
         .args(arguments)
+        .current_dir(home)
         .stdin(Stdio::null())
         .env("GH_PROMPT_DISABLED", "1")
         .output()
